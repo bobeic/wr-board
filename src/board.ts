@@ -7,7 +7,8 @@ export type Piece =
   | { id: string; kind: 'role'; team: Team; label: string; x: number; y: number }
   | { id: string; kind: 'champ'; team: Team; champ: string; x: number; y: number }
   | { id: string; kind: 'ward' | 'control'; x: number; y: number }
-export type Arrow = { id: string; color: string; dashed: boolean; pts: Pt[] }
+// shape: unset = arrow, 'pen' = freehand line, 'circle' = pts[0] is the centre, pts[1] on the rim
+export type Arrow = { id: string; color: string; dashed: boolean; pts: Pt[]; shape?: 'pen' | 'circle' }
 export type Board = { pieces: Piece[]; arrows: Arrow[] }
 
 export const ROLES = ['TOP', 'JG', 'MID', 'ADC', 'SUP'] as const
@@ -85,3 +86,7 @@ export const clipOn = (b: Board, champId: string, targetId: string): Board => {
       .map((p) => ('team' in p && p.id === targetId ? { id: p.id, kind: 'champ', team: p.team, champ: champ.champ, x: p.x, y: p.y } : p)),
   }
 }
+
+// A full circle as a path (two arcs), so it shares the arrows' hit/line/dash styling.
+export const circleD = ([x, y]: Pt, r: number): string =>
+  `M${(x - r).toFixed(1)} ${y.toFixed(1)} a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(2 * r).toFixed(1)} 0 a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(-2 * r).toFixed(1)} 0`

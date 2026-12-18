@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { clipOn, defaultBoard, movePiece, pathD, removeById, snapTarget } from './board'
+import { circleD, clipOn, defaultBoard, movePiece, pathD, removeById, snapTarget } from './board'
 
 test('move clamps to the map and remove drops pieces and arrows', () => {
   const b = defaultBoard()
@@ -28,4 +28,8 @@ test('a champion dropped on a laner clips on and takes its team and spot', () =>
   expect(after.pieces).toHaveLength(10)
   expect(after.pieces.find((p) => p.id === jg.id)).toMatchObject({ kind: 'champ', champ: 'leesin', team: 'red', x: jg.x, y: jg.y })
   expect(snapTarget({ ...b, pieces: [...b.pieces, { ...lee, x: 0.5, y: 0.99 }] }, 'lee', 0.65)).toBeUndefined()
+})
+
+test('circleD draws a closed circle through both sides of the centre', () => {
+  expect(circleD([50, 50], 10)).toBe('M40.0 50.0 a10.0 10.0 0 1 0 20.0 0 a10.0 10.0 0 1 0 -20.0 0')
 })

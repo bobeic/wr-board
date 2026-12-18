@@ -13,12 +13,15 @@ import {
   movePiece,
   newId,
   pathD,
+  circleD,
   removeById,
   snapTarget,
 } from './board'
 
 type Champion = { id: string; name: string; lanes: string[] }
-type Tool = 'move' | 'arrow' | 'erase'
+type Tool = 'move' | 'arrow' | 'pen' | 'circle' | 'erase'
+const TOOLS: Tool[] = ['move', 'arrow', 'pen', 'circle', 'erase']
+const draws = (t: Tool) => t === 'arrow' || t === 'pen' || t === 'circle'
 
 const MAP_SRC = 'map.jpg'
 const W = 1000 // board width in SVG units; height follows the map image's aspect ratio
@@ -94,7 +97,7 @@ export function App() {
   const onBoardDown = (e: RPointerEvent<SVGSVGElement>) => {
     const p = toMap(e)
     const id = (e.target as Element).closest<SVGElement>('[data-id]')?.dataset.id
-    if (tool === 'arrow') {
+    if (draws(tool)) {
       drawing.current = { pts: [p], start: p }
       setLive([p])
       return
@@ -114,7 +117,7 @@ export function App() {
       const d = drawing.current
       if (d) {
         const last = d.pts[d.pts.length - 1] as Pt
-        if (e.shiftKey) d.pts = [d.start, p]
+        if (e.shiftKey || tool === 'circle') d.pts = [d.start, p]
         else if (Math.hypot(p[0] - last[0], (p[1] - last[1]) * aspect) > 0.012) d.pts = [...d.pts, p]
         setLive(d.pts)
         return
@@ -135,7 +138,7 @@ export function App() {
         const a = d.pts[0] as Pt
         const z = d.pts[d.pts.length - 1] as Pt
         if (Math.hypot(z[0] - a[0], (z[1] - a[1]) * aspect) > 0.025 || d.pts.length > 4) {
-          const arrow: Arrow = { id: newId(), color: PENS[pen] ?? '#fff', dashed, pts: d.pts }
+          const arrow: Arrow = { id: newId(), color: PENS[pen] ?? '#fff', dashed, pts: d.pts, ...(tool !== 'arrow' && { shape: tool as 'pen' | 'circle' }) }
           commit({ ...boardRef.current, arrows: [...boardRef.current.arrows, arrow] })
         }
         return
@@ -179,6 +182,8 @@ export function App() {
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) remove(sel)
       else if (e.key === 'm') setTool('move')
       else if (e.key === 'a') setTool('arrow')
+      else if (e.key === 'p') setTool('pen')
+      else if (e.key === 'c') setTool('circle')
       else if (e.key === 'e') setTool('erase')
       else if (e.key === 'Escape') setSel(null)
     }
@@ -202,7 +207,7 @@ export function App() {
         <section>
           <h2>Tool</h2>
           <div className="row">
-            {(['move', 'arrow', 'erase'] as const).map((t) => (
+            {TOOLS.map((t) => (
               <button key={t} type="button" aria-pressed={tool === t} onClick={() => setTool(t)}>
                 {t[0]?.toUpperCase() + t.slice(1)} <kbd>{t[0]?.toUpperCase()}</kbd>
               </button>
@@ -214,11 +219,11 @@ export function App() {
                 key={c}
                 type="button"
                 className="swatch"
-                aria-label={`Arrow colour ${i + 1}`}
+                aria-label={`Pen colour ${i + 1}`}
                 aria-pressed={pen === i}
                 onClick={() => {
                   setPen(i)
-                  setTool('arrow')
+                  if (!draws(tool)) setTool('arrow')
                 }}
               >
                 <i style={{ background: c }} />
@@ -228,7 +233,7 @@ export function App() {
               Dashed
             </button>
           </div>
-          <p>Hold Shift while drawing for a straight arrow.</p>
+          <p>Hold Shift for a straight arrow or line. Circles grow from where you press.</p>
         </section>
 
         <section>
@@ -293,7 +298,7 @@ export function App() {
             Delete
           </button>
           <button type="button" onClick={() => commit({ ...board, arrows: [] })}>
-            Clear arrows
+            Clear drawings
           </button>
           <button type="button" onClick={() => commit({ ...board, pieces: board.pieces.filter((p) => p.kind !== 'ward' && p.kind !== 'control') })}>
             Wipe vision
@@ -335,9 +340,12 @@ export function App() {
             />
           ))}
 
-          {[...board.arrows, ...(live ? [{ id: 'live', color: PENS[pen] ?? '#fff', dashed, pts: live }] : [])].map((a) => {
-            const d = pathD(a.pts.map(([x, y]) => [x * W, y * H]))
-            const mark = `url(#m${Math.max(0, PENS.indexOf(a.color))})`
+          {[...board.arrows, ...(live ? [{ id: 'live', color: PENS[pen] ?? '#fff', dashed, pts: live, ...(tool !== 'arrow' && { shape: tool }) } as Arrow] : [])].map((a) => {
+            const px = a.pts.map(([x, y]): Pt => [x * W, y * H])
+            const c = px[0] ?? [0, 0]
+            const e = px[px.length - 1] ?? c
+            const d = a.shape === 'circle' ? circleD(c, Math.hypot(e[0] - c[0], e[1] - c[1])) : pathD(px)
+            const mark = a.shape ? undefined : `url(#m${Math.max(0, PENS.indexOf(a.color))})`
             return (
               <g key={a.id} data-id={a.id === 'live' ? undefined : a.id} className={`arrow${sel === a.id ? ' on' : ''}`}>
                 <path d={d} className="hit" />

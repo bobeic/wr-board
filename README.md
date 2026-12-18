@@ -11,4 +11,4 @@ pnpm build
 
 - Map: `public/map.jpg`. Swap in any image; magnets are stored as fractions of the image so they keep their place.
 - Champion icons and names come from wr-team-hub (`pnpm art:champions` there). Re-copy them with `pnpm sync:art`.
-- Keys: M move, A arrow, E erase, Shift for a straight arrow, Delete removes the selection, Ctrl+Z undoes.
+- Keys: M move, A arrow, P pen, C circle, E erase, Shift for a straight arrow or line, Delete removes the selection, Ctrl+Z undoes.
