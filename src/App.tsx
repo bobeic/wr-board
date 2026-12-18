@@ -10,6 +10,7 @@ import {
   clipOn,
   defaultBoard,
   emptyBoard,
+  moveArrow,
   movePiece,
   newId,
   pathD,
@@ -34,6 +35,7 @@ const TEAM_COLOR: Record<Team, string> = { blue: '#2f6bff', red: '#e5383b' }
 const WARD_COLOR = { ward: '#f5c518', control: '#ff4fa3' }
 
 type Drag = { id: string; off: Pt; before: Board; moved: boolean; fromTray: boolean }
+type Shift = { id: string; start: Pt; before: Board; moved: boolean }
 
 export function App() {
   const [board, setBoard] = useState<Board>(defaultBoard)
@@ -50,6 +52,7 @@ export function App() {
   const history = useRef<Board[]>([])
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<Drag | null>(null)
+  const shift = useRef<Shift | null>(null)
   const drawing = useRef<{ pts: Pt[]; start: Pt } | null>(null)
   const boardRef = useRef(board)
   boardRef.current = board
@@ -109,6 +112,7 @@ export function App() {
     setSel(id ?? null)
     const piece = id && boardRef.current.pieces.find((x) => x.id === id)
     if (piece) drag.current = { id: piece.id, off: [piece.x - p[0], piece.y - p[1]], before: boardRef.current, moved: false, fromTray: false }
+    else if (id) shift.current = { id, start: p, before: boardRef.current, moved: false }
   }
 
   useEffect(() => {
@@ -120,6 +124,14 @@ export function App() {
         if (e.shiftKey || tool === 'circle') d.pts = [d.start, p]
         else if (Math.hypot(p[0] - last[0], (p[1] - last[1]) * aspect) > 0.012) d.pts = [...d.pts, p]
         setLive(d.pts)
+        return
+      }
+      const sh = shift.current
+      if (sh) {
+        sh.moved = true
+        const next = moveArrow(sh.before, sh.id, p[0] - sh.start[0], p[1] - sh.start[1])
+        boardRef.current = next
+        setBoard(next)
         return
       }
       const g = drag.current
@@ -141,6 +153,12 @@ export function App() {
           const arrow: Arrow = { id: newId(), color: PENS[pen] ?? '#fff', dashed, pts: d.pts, ...(tool !== 'arrow' && { shape: tool as 'pen' | 'circle' }) }
           commit({ ...boardRef.current, arrows: [...boardRef.current.arrows, arrow] })
         }
+        return
+      }
+      const sh = shift.current
+      if (sh) {
+        shift.current = null
+        if (sh.moved) commit(boardRef.current, sh.before)
         return
       }
       const g = drag.current
@@ -322,7 +340,7 @@ export function App() {
               <circle r={WR - 1.5} />
             </clipPath>
             {PENS.map((c, i) => (
-              <marker key={c} id={`m${i}`} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto">
+              <marker key={c} id={`m${i}`} viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="22" orient="auto">
                 <path d="M0 0L10 5L0 10z" fill={c} />
               </marker>
             ))}

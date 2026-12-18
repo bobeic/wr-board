@@ -42,8 +42,8 @@ svg.arrow,svg.pen,svg.circle{cursor:crosshair}svg.erase{cursor:not-allowed}
 .piece.snap .ring{display:block;stroke:#ffd23f;stroke-dasharray:none;stroke-width:2.5}
 .vision{fill-opacity:.17;stroke-width:2.5;stroke-dasharray:8 6;pointer-events:none}
 .hit{fill:none;stroke:transparent;stroke-width:26}
-.line{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
-.arrow{cursor:pointer}.arrow.on .line{stroke-width:11}
+.line{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.arrow{cursor:pointer}.arrow.on .line{stroke-width:5}svg.move .arrow{cursor:grab}
 .lab{font:700 10px 'Barlow Condensed',sans-serif;fill:#fff;text-anchor:middle;pointer-events:none}
 .cap{font:700 10px Barlow,sans-serif;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#0b1a12;stroke-width:2.5px;pointer-events:none}
 @media(max-width:760px){html,body,#root{height:auto}.app{grid-template-columns:minmax(0,1fr);height:auto}main{order:-1;height:min(100vw,70svh);padding:8px}main svg{width:min(100cqw - 16px,(100cqh - 16px) * var(--r))}aside{border-right:0}}

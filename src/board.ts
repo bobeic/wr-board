@@ -43,6 +43,12 @@ export const movePiece = (b: Board, id: string, x: number, y: number): Board => 
   pieces: b.pieces.map((p) => (p.id === id ? { ...p, x: clamp01(x), y: clamp01(y) } : p)),
 })
 
+// ponytail: no clamping, a drawing dragged off the map just gets clipped; drag it back or erase it
+export const moveArrow = (b: Board, id: string, dx: number, dy: number): Board => ({
+  ...b,
+  arrows: b.arrows.map((a) => (a.id === id ? { ...a, pts: a.pts.map(([x, y]): Pt => [x + dx, y + dy]) } : a)),
+})
+
 export const removeById = (b: Board, id: string): Board => ({
   pieces: b.pieces.filter((p) => p.id !== id),
   arrows: b.arrows.filter((a) => a.id !== id),
